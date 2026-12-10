@@ -1,8 +1,8 @@
 /** 各画面。Django版の templates/hanken/*.html に相当。 */
-import type { FC } from "hono/jsx";
+import type { Child, FC } from "hono/jsx";
 import type { CalCell, EmoCount, MonthCalendar, SlopeChart, Summary, WorkRank } from "../analysis.ts";
 import { dotDate, type YMD } from "../dates.ts";
-import { KINDS, SHARES, type Emotion, type Kind } from "../emotions.ts";
+import { EMOTION_KEYS, KINDS, SHARES, type Emotion, type Kind } from "../emotions.ts";
 import { emoName, kindName, signed, trend } from "../format.ts";
 import type { FormState } from "../forms.ts";
 import { coverUrl, delta, type DoneEntry, type Entry, type Work } from "../models.ts";
@@ -169,6 +169,25 @@ const Slope: FC<{ chart: SlopeChart }> = ({ chart }) => (
   </svg>
 );
 
+/** 半券を横スクロールで並べる棚。矢印ボタンは app.js があるときだけ出す。 */
+const Rail: FC<{ id: string; title: string; en: string; count: number; children?: Child }> = ({ id, title, en, count, children }) => (
+  <section class="rail-sec" aria-labelledby={`rail-${id}-h`}>
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow">{en}</span>
+        <h2 id={`rail-${id}-h`}>{title}<span class="count">{count}</span></h2>
+      </div>
+      <div class="rail-nav" data-rail-nav={id} hidden>
+        <button type="button" class="rail-btn" data-rail-prev aria-label={`${title}を前へ`}>←</button>
+        <button type="button" class="rail-btn" data-rail-next aria-label={`${title}を次へ`}>→</button>
+      </div>
+    </div>
+    <div class="rail" id={`rail-${id}`} role="region" aria-label={`${title}（横にスクロール）`} tabindex={0}>
+      {children}
+    </div>
+  </section>
+);
+
 export interface MineProps {
   ctx: PageCtx;
   count: number;
@@ -227,16 +246,14 @@ export const MinePage: FC<MineProps> = ({ ctx, count, open, done, stats, comfort
           </>
         )}
         {open.length > 0 && (
-          <>
-            <h2>鑑賞中</h2>
+          <Rail id="open" title="鑑賞中" en="Now watching" count={open.length}>
             {open.map(({ e, author }) => <Stub e={e} author={author} own manage confirm={confirm} timeZone={ctx.timeZone} />)}
-          </>
+          </Rail>
         )}
         {done.length > 0 && (
-          <>
-            <h2>見終わった半券</h2>
+          <Rail id="done" title="見終わった半券" en="Collection" count={done.length}>
             {done.map(({ e, author }) => <Stub e={e} author={author} own manage confirm={confirm} timeZone={ctx.timeZone} />)}
-          </>
+          </Rail>
         )}
       </>
     )}
@@ -265,64 +282,120 @@ export const SharePage: FC<ShareProps> = ({ ctx, total, counts = [], sel, stats,
         <div><a class="btn" href="/">半券をつくる</a></div>
       </div>
     ) : (
-      <>
-        <div class="panel">
-          <div class="panel-head"><h2>観る前、どんな気持ちでしたか？</h2><span class="eyebrow">Before</span></div>
-          <div class="chips">
-            {counts.map((c) => (
-              <a class={`chip${c.key === sel ? " on" : ""}`} style={`--c:var(--e-${c.key})`} href={`?emo=${c.key}`} aria-current={c.key === sel ? "true" : undefined}>
-                <span><i></i>{c.name} <span class="mono small muted">{c.n}</span></span>
-              </a>
-            ))}
-          </div>
-          <p class="small muted">共有された {total} 枚の半券から集計しています。</p>
-        </div>
-
-        <h2>〈<span style={`color:var(--e-${sel})`}>{emoName(sel)}</span>〉で観始めた人は、観たあと…</h2>
-        <Stats
-          items={[
-            { v: stats.n, k: "半券" },
-            { v: signed(stats.avg, 1), k: "気分の平均変化", tone: trend(stats.avg) },
-            { v: stats.upPct, k: "気分が上がった人", unit: "%" },
-          ]}
-        />
-
-        <div class="grid2">
-          <div class="panel">
-            <div class="panel-head"><h3>観た後の気持ち</h3><span class="eyebrow">After</span></div>
-            <div class="bars">
-              {dist.map((d) => (
-                <div class="bar" style={`--c:var(--e-${d.key})`}>
-                  <span>{d.name}</span>
-                  <span class="track"><span class="fill" style={`width:${Math.round(d.pct)}%`}></span></span>
-                  <span class="n mono">{d.n}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div class="panel">
-            <div class="panel-head"><h3>気持ちが動いた作品</h3><span class="eyebrow">Works</span></div>
-            <div class="rank">
-              {works.map((w, i) => (
-                <div class="rank-row">
-                  <span class="i mono">{i + 1}</span>
-                  <span class="w">
-                    {w.title} <span class="kind">{kindName(w.kind)}</span><br />
-                    <span class="small muted">{w.n}人の平均</span>
-                  </span>
-                  <span class={`d mono ${trend(w.avg)}`}>{signed(w.avg, 1)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <h2>最近の半券</h2>
-        {recent.map(({ e, author }) => <Stub e={e} author={author} timeZone={ctx.timeZone} />)}
-      </>
+      <ShareExhibition ctx={ctx} total={total} counts={counts} sel={sel} stats={stats} dist={dist} works={works} recent={recent} />
     )}
   </Layout>
 );
+
+const roomNo = (k: Emotion) => String(EMOTION_KEYS.indexOf(k) + 1).padStart(2, "0");
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** みんなの変化：展示会のように見せる（入口 → 展示室 → 作品の壁） */
+const ShareExhibition: FC<Required<Omit<ShareProps, "sel" | "stats">> & { sel: Emotion; stats: Summary }> = ({
+  ctx, total, counts, sel, stats, dist, works, recent,
+}) => {
+  const distSum = dist.reduce((a, d) => a + d.n, 0) || 1;
+  return (
+    <>
+      <section class="expo-hero">
+        <span class="eyebrow">Exhibition — みんなの変化</span>
+        <h2 class="expo-title">観る前の気持ちは、<br />観たあと、どこへ。</h2>
+        <p class="expo-lead">
+          共有された <b class="mono">{total}</b> 枚の半券を、観る前の気持ちごとの展示室に分けて展示しています。気になる部屋に入ってみてください。
+        </p>
+      </section>
+
+      <nav class="rooms" aria-label="展示室（観る前の気持ち）">
+        {counts.map((c) => (
+          <a class={`room${c.key === sel ? " on" : ""}`} style={`--c:var(--e-${c.key})`} href={`?emo=${c.key}`} aria-current={c.key === sel ? "page" : undefined}>
+            <span class="room-no">ROOM {roomNo(c.key)}</span>
+            <span class="room-name">{c.name}</span>
+            <span class="room-n mono">{c.n}<small>枚</small></span>
+          </a>
+        ))}
+      </nav>
+
+      <section class="room-view" style={`--c:var(--e-${sel})`} aria-labelledby="room-title">
+        <header class="room-plate">
+          <span class="eyebrow">Room {roomNo(sel)} — Before：{emoName(sel)}</span>
+          <h2 id="room-title">〈<span class="emo">{emoName(sel)}</span>〉で観始めた人は、観たあと…</h2>
+        </header>
+
+        <dl class="figures">
+          <div><dt>Tickets<span>展示中の半券</span></dt><dd>{stats.n}<small>枚</small></dd></div>
+          <div><dt>Average<span>気分の平均変化</span></dt><dd class={`tone-${trend(stats.avg)}`}>{signed(stats.avg, 1)}</dd></div>
+          <div><dt>Lifted<span>気分が上がった人</span></dt><dd>{stats.upPct}<small>%</small></dd></div>
+        </dl>
+
+        <div class="expo-grid">
+          <figure class="exhibit">
+            <div class="spectrum" role="img" aria-label="観た後の気持ちの割合">
+              {dist.map((d) => (
+                <span style={`--c:var(--e-${d.key});flex:${d.n}`} title={`${d.name} ${d.n}`}></span>
+              ))}
+            </div>
+            <ol class="legend">
+              {dist.map((d) => (
+                <li style={`--c:var(--e-${d.key})`}>
+                  <i></i>
+                  <span>{d.name}</span>
+                  <span class="n mono">{d.n}枚</span>
+                  <span class="p mono">{Math.round((d.n / distSum) * 100)}%</span>
+                </li>
+              ))}
+            </ol>
+            <figcaption>
+              <b>観た後の気持ち</b>
+              <span>Exhibit A ／ 観終わったあとに選ばれた気持ちの割合</span>
+            </figcaption>
+          </figure>
+
+          <figure class="exhibit">
+            <ol class="plaques">
+              {works.map((w, i) => (
+                <li class="plaque">
+                  <span class="no">{i + 1}</span>
+                  <span class="w">
+                    <b>{w.title}</b>
+                    <span><span class="kind">{kindName(w.kind)}</span>{w.n}人の平均</span>
+                  </span>
+                  <span class={`d ${trend(w.avg)}`}>{signed(w.avg, 1)}</span>
+                </li>
+              ))}
+            </ol>
+            <figcaption>
+              <b>気持ちが動いた作品</b>
+              <span>Exhibit B ／ 気分の変化が大きかった作品</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {recent.length > 0 && (
+        <section class="wall" aria-labelledby="wall-title">
+          <div class="wall-in">
+            <div class="wall-head">
+              <span class="eyebrow">Gallery wall</span>
+              <h2 id="wall-title">最近の半券</h2>
+              <p>〈{emoName(sel)}〉の部屋に新しく飾られた半券です。</p>
+            </div>
+            <div class="wall-grid">
+              {recent.map(({ e, author }, i) => (
+                <figure class="hung">
+                  <Stub e={e} author={author} timeZone={ctx.timeZone} />
+                  <figcaption>
+                    <span class="mono">No.{pad2(i + 1)}</span>
+                    <span>{emoName(e.beforeEmo)} → {e.afterEmo ? emoName(e.afterEmo) : "鑑賞中"}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+};
 
 // ---------- カレンダー ----------
 

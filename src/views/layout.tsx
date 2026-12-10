@@ -56,7 +56,7 @@ export const Layout: FC<{ ctx: PageCtx; title?: string; children?: Child }> = ({
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap"
         />
-        <link rel="stylesheet" href="/static/hanken/style.css" />
+        <link rel="stylesheet" href="/static/hanken/style.css?v=20261210" />
       </head>
       <body>
         <div class="wrap">
@@ -70,7 +70,12 @@ export const Layout: FC<{ ctx: PageCtx; title?: string; children?: Child }> = ({
                 </form>
               )}
             </div>
-            <h1><a href="/">感情の半券</a></h1>
+            <h1>
+              <a href="/">
+                <img class="logo" src="/static/hanken/icon-192.png" alt="" width="40" height="40" />
+                感情の半券
+              </a>
+            </h1>
             <p>本や映画、ドラマに触れる前と後で、気持ちはどう動いた？ 一枚の半券に、作品名と気持ちと写真を残しましょう。</p>
           </header>
 
@@ -99,7 +104,7 @@ export const Layout: FC<{ ctx: PageCtx; title?: string; children?: Child }> = ({
 
           <Ads ctx={ctx} placement="footer" />
         </div>
-        <script src="/static/hanken/app.js"></script>
+        <script src="/static/hanken/app.js?v=20261210"></script>
       </body>
     </html>
   );

@@ -107,7 +107,7 @@ describe("画面", () => {
     assert.match(body, /公開作品/);
     assert.match(body, /匿名さん/);
     assert.doesNotMatch(body, /秘密作品/);
-    assert.match(body, /<div class="v mono">2<\/div><div class="k">半券<\/div>/);
+    assert.match(body, /<dt>Tickets<span>展示中の半券<\/span><\/dt><dd>2<small>枚<\/small><\/dd>/);
   });
 
   it("みんなの変化：気持ちの指定がなければ、自分が最近記録した気持ち", async () => {
@@ -115,7 +115,7 @@ describe("画面", () => {
     await make(t.repo, t.b, "Q", "sad", 3, "calm", 7);
     await make(t.repo, t.b, "R", "sad", 3, "calm", 7);
     await make(t.repo, t.a, "自分の", "anxious", 3);
-    assert.match((await client.text("/share/")).body, /〈<span style="color:var\(--e-anxious\)">不安/);
+    assert.match((await client.text("/share/")).body, /〈<span class="emo">不安<\/span>〉で観始めた人は/);
   });
 
   it("他人の半券には触れない", async () => {

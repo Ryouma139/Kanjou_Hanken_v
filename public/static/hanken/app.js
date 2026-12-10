@@ -81,6 +81,26 @@
     s.addEventListener('change', function () { s.form.submit(); });
   });
 
+  // 半券の棚（横スクロール）：矢印ボタンで1画面ぶん送る。はみ出さないときはボタンを隠す
+  document.querySelectorAll('[data-rail-nav]').forEach(function (nav) {
+    var rail = document.getElementById('rail-' + nav.getAttribute('data-rail-nav'));
+    var prev = nav.querySelector('[data-rail-prev]');
+    var next = nav.querySelector('[data-rail-next]');
+    if (!rail || !prev || !next) return;
+    function sync() {
+      var max = rail.scrollWidth - rail.clientWidth;
+      nav.hidden = max <= 2;
+      prev.disabled = rail.scrollLeft <= 2;
+      next.disabled = rail.scrollLeft >= max - 2;
+    }
+    function go(dir) { rail.scrollBy({ left: dir * rail.clientWidth * 0.9 }); }
+    prev.addEventListener('click', function () { go(-1); });
+    next.addEventListener('click', function () { go(1); });
+    rail.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    sync();
+  });
+
   // 写真が読み込めないときは気持ち（作品は種類）の色で描く
   document.querySelectorAll('.tile img, .cover img, .stub-cover img').forEach(function (img) {
     img.addEventListener('error', function () {

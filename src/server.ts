@@ -16,7 +16,10 @@ const env = process.env;
 const db: DB = env.DATABASE_URL ? neonDb(env.DATABASE_URL) : await pgliteDb(env.HANKEN_PGLITE_DIR ?? ".pglite");
 const app = createApp(
   { repo: new Repo(db), storage: fsStorage(env.HANKEN_MEDIA_ROOT ?? "media"), config: loadConfig(env) },
-  (a) => a.use("/static/*", serveStatic({ root: "./public" })),
+  (a) => {
+    a.use("/static/*", serveStatic({ root: "./public" }));
+    a.use("/favicon.ico", serveStatic({ path: "./public/favicon.ico" }));
+  },
 );
 
 const port = Number(env.PORT ?? 8000);
