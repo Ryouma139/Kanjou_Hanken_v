@@ -299,11 +299,11 @@ describe("画面", () => {
   });
 
   it("管理画面のタブはスタッフだけ", async () => {
-    const link = 'href="/admin/">管理画面';
-    assert.ok(!(await client.text("/recent/")).body.includes(link));
+    const link = /href="\/admin\/"[^>]*>(<span class="no mono">\d+<\/span>)?管理画面/;
+    assert.doesNotMatch((await client.text("/recent/")).body, link);
     assert.equal((await client.get("/admin/")).status, 404);
     await makeStaff(t.a.id);
-    assert.ok((await client.text("/recent/")).body.includes(link));
+    assert.match((await client.text("/recent/")).body, link);
     assert.equal((await client.get("/admin/")).status, 200);
   });
 

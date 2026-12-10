@@ -56,55 +56,64 @@ export const Layout: FC<{ ctx: PageCtx; title?: string; children?: Child }> = ({
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap"
         />
-        <link rel="stylesheet" href="/static/hanken/style.css?v=20261210" />
+        <link rel="stylesheet" href="/static/hanken/style.css?v=20261210b" />
       </head>
       <body>
-        <div class="wrap">
-          <header class="top">
-            <div class="top-row">
+        <div class="shell">
+          <aside class="side">
+            <header class="top">
               <span class="eyebrow">Before / After of a story</span>
-              {user && (
-                <form class="userbar" method="post" action="/accounts/logout/">
-                  <span class="small muted">{user.username} さん</span>
-                  <button class="btn link" type="submit">ログアウト</button>
-                </form>
-              )}
-            </div>
-            <h1>
-              <a href="/">
-                <img class="logo" src="/static/hanken/icon-192.png" alt="" width="40" height="40" />
-                感情の半券
-              </a>
-            </h1>
-            <p>本や映画、ドラマに触れる前と後で、気持ちはどう動いた？ 一枚の半券に、作品名と気持ちと写真を残しましょう。</p>
-          </header>
+              <h1>
+                <a href="/">
+                  <img class="logo" src="/static/hanken/icon-192.png" alt="" width="40" height="40" />
+                  感情の半券
+                </a>
+              </h1>
+              <p>本や映画、ドラマに触れる前と後で、気持ちはどう動いた？ 一枚の半券に、作品名と気持ちと写真を残しましょう。</p>
+            </header>
 
-          {user && (
-            <nav class="tabs" aria-label="画面の切り替え">
-              {TABS.map(([key, href, label]) => (
-                <a href={href} aria-current={tab === key ? "page" : undefined}>{label}</a>
-              ))}
-              {user.isStaff && <a href="/admin/" aria-current={tab === "admin" ? "page" : undefined}>管理画面</a>}
-            </nav>
-          )}
+            {user && (
+              <nav class="tabs" aria-label="画面の切り替え">
+                {TABS.map(([key, href, label], i) => (
+                  <a href={href} aria-current={tab === key ? "page" : undefined}>
+                    <span class="no mono">{String(i + 1).padStart(2, "0")}</span>{label}
+                  </a>
+                ))}
+                {user.isStaff && (
+                  <a href="/admin/" aria-current={tab === "admin" ? "page" : undefined}>
+                    <span class="no mono">{String(TABS.length + 1).padStart(2, "0")}</span>管理画面
+                  </a>
+                )}
+              </nav>
+            )}
 
-          {ctx.messages.length > 0 && (
-            <div class="messages" role="status">
-              {ctx.messages.map((m) => <p class={`msg ${m.level}`}>{m.text}</p>)}
-            </div>
-          )}
+            {user && (
+              <form class="userbar" method="post" action="/accounts/logout/">
+                <span class="small muted">{user.username} さん</span>
+                <button class="btn link" type="submit">ログアウト</button>
+              </form>
+            )}
+          </aside>
 
-          <main class="list">{children}</main>
+          <div class="wrap">
+            {ctx.messages.length > 0 && (
+              <div class="messages" role="status">
+                {ctx.messages.map((m) => <p class={`msg ${m.level}`}>{m.text}</p>)}
+              </div>
+            )}
 
-          <p class="care">
-            気持ちの記録は心の整理に役立ちますが、つらさが長く続くときは一人で抱えないでください。身近な人や、
-            <a href="https://www.mhlw.go.jp/mamorouyokokoro/soudan/tel" target="_blank" rel="noopener">厚生労働省「まもろうよ こころ」の電話相談窓口</a>
-            に相談できます。
-          </p>
+            <main class="list">{children}</main>
 
-          <Ads ctx={ctx} placement="footer" />
+            <p class="care">
+              気持ちの記録は心の整理に役立ちますが、つらさが長く続くときは一人で抱えないでください。身近な人や、
+              <a href="https://www.mhlw.go.jp/mamorouyokokoro/soudan/tel" target="_blank" rel="noopener">厚生労働省「まもろうよ こころ」の電話相談窓口</a>
+              に相談できます。
+            </p>
+
+            <Ads ctx={ctx} placement="footer" />
+          </div>
         </div>
-        <script src="/static/hanken/app.js?v=20261210"></script>
+        <script src="/static/hanken/app.js?v=20261210b"></script>
       </body>
     </html>
   );

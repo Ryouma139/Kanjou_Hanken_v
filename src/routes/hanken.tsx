@@ -225,7 +225,7 @@ export function hankenRoutes() {
     const group = pool.filter((e) => e.beforeEmo === sel);
     const recent = [...group]
       .sort((a, b) => (b.afterAt ?? b.createdAt).localeCompare(a.afterAt ?? a.createdAt))
-      .slice(0, 6)
+      .slice(0, 5)
       .map((e) => ({ e: e as Entry, author: authorLabel(e, user) }));
 
     return render(

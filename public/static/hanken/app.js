@@ -92,6 +92,8 @@
       nav.hidden = max <= 2;
       prev.disabled = rail.scrollLeft <= 2;
       next.disabled = rail.scrollLeft >= max - 2;
+      rail.classList.toggle('less', !prev.disabled);
+      rail.classList.toggle('more', max > 2 && !next.disabled);
     }
     function go(dir) { rail.scrollBy({ left: dir * rail.clientWidth * 0.9 }); }
     prev.addEventListener('click', function () { go(-1); });

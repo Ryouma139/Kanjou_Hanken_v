@@ -109,7 +109,11 @@ export const Stub: FC<StubProps> = ({ e, timeZone, author, own, manage, confirm 
   const cover = coverUrl(e.work);
   const link = e.work?.url;
   return (
-    <article class="stub" id={`e${e.id}`}>
+    <article
+      class={`stub${done ? "" : " open"}`}
+      id={`e${e.id}`}
+      style={`--b:var(--e-${e.beforeEmo});--a:${e.afterEmo ? `var(--e-${e.afterEmo})` : "var(--line)"}`}
+    >
       <div class="stub-head">
         <div class="t">
           {cover && (
