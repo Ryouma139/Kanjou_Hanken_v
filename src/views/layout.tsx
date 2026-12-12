@@ -40,6 +40,22 @@ const TABS: [Tab, string, string][] = [
   ["recent", "/recent/", "最近の作品"],
 ];
 
+/** 小枝の飾り（展示室の壁の植物・額の隅の葉） */
+export const Sprig: FC<{ class?: string }> = (p) => (
+  <svg class={p.class} viewBox="0 0 120 160" aria-hidden="true" focusable="false">
+    <path d="M60 158C58 120 62 80 78 40S104 6 110 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    <g fill="currentColor">
+      <path d="M61 130c-14-4-24-14-28-26 14 2 24 12 28 26z" />
+      <path d="M62 118c10-10 24-14 36-12-6 12-20 16-36 12z" />
+      <path d="M64 96c-12-6-18-18-18-30 12 6 18 16 18 30z" />
+      <path d="M68 86c10-12 22-16 34-14-6 12-18 18-34 14z" />
+      <path d="M74 62c-10-8-14-20-12-32 10 8 14 20 12 32z" />
+      <path d="M80 52c10-10 22-12 30-8-6 10-18 12-30 8z" />
+      <path d="M92 28c-6-8-6-18-2-26 6 8 6 18 2 26z" />
+    </g>
+  </svg>
+);
+
 export const Layout: FC<{ ctx: PageCtx; title?: string; children?: Child }> = ({ ctx, title, children }) => {
   const { user, tab } = ctx;
   return (
@@ -54,66 +70,75 @@ export const Layout: FC<{ ctx: PageCtx; title?: string; children?: Child }> = ({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Mono:wght@500;600&family=Allura&display=swap"
         />
-        <link rel="stylesheet" href="/static/hanken/style.css?v=20261210b" />
+        <link rel="stylesheet" href="/static/hanken/style.css?v=20261212a" />
       </head>
       <body>
-        <div class="shell">
-          <aside class="side">
-            <header class="top">
-              <span class="eyebrow">Before / After of a story</span>
-              <h1>
-                <a href="/">
-                  <img class="logo" src="/static/hanken/icon-192.png" alt="" width="40" height="40" />
-                  感情の半券
-                </a>
-              </h1>
-              <p>本や映画、ドラマに触れる前と後で、気持ちはどう動いた？ 一枚の半券に、作品名と気持ちと写真を残しましょう。</p>
-            </header>
+        <div class="room-light" aria-hidden="true"></div>
+        <Sprig class="decor decor-l" />
+        <Sprig class="decor decor-vase" />
 
-            {user && (
-              <nav class="tabs" aria-label="画面の切り替え">
-                {TABS.map(([key, href, label], i) => (
-                  <a href={href} aria-current={tab === key ? "page" : undefined}>
-                    <span class="no mono">{String(i + 1).padStart(2, "0")}</span>{label}
-                  </a>
-                ))}
-                {user.isStaff && (
-                  <a href="/admin/" aria-current={tab === "admin" ? "page" : undefined}>
-                    <span class="no mono">{String(TABS.length + 1).padStart(2, "0")}</span>管理画面
-                  </a>
-                )}
-              </nav>
-            )}
+        <header class="top">
+          <div class="brand">
+            <a href="/" class="brand-link">
+              <img class="logo" src="/static/hanken/icon-192.png" alt="" width="36" height="36" />
+              <span class="brand-name">感情の半券</span>
+            </a>
+            <span class="eyebrow">Before / After of a story</span>
+          </div>
+          <span class="top-rule" aria-hidden="true"></span>
 
-            {user && (
-              <form class="userbar" method="post" action="/accounts/logout/">
-                <span class="small muted">{user.username} さん</span>
+          {user && (
+            <nav class="tabs" aria-label="画面の切り替え">
+              {TABS.map(([key, href, label]) => (
+                <a href={href} aria-current={tab === key ? "page" : undefined}>{label}</a>
+              ))}
+              {user.isStaff && (
+                <a href="/admin/" aria-current={tab === "admin" ? "page" : undefined}>管理画面</a>
+              )}
+            </nav>
+          )}
+
+          {user && (
+            <details class="user-menu">
+              <summary aria-label={`${user.username} さんのメニュー`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="8.5" r="3.6" fill="currentColor" />
+                  <path d="M5 19.5c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4" fill="currentColor" />
+                </svg>
+              </summary>
+              <form class="user-pop" method="post" action="/accounts/logout/">
+                <span class="small">{user.username} さん</span>
                 <button class="btn link" type="submit">ログアウト</button>
               </form>
-            )}
-          </aside>
+            </details>
+          )}
+        </header>
 
-          <div class="wrap">
-            {ctx.messages.length > 0 && (
-              <div class="messages" role="status">
-                {ctx.messages.map((m) => <p class={`msg ${m.level}`}>{m.text}</p>)}
-              </div>
-            )}
+        <div class="wrap">
+          {ctx.messages.length > 0 && (
+            <div class="messages" role="status">
+              {ctx.messages.map((m) => <p class={`msg ${m.level}`}>{m.text}</p>)}
+            </div>
+          )}
 
-            <main class="list">{children}</main>
+          <main class="list">{children}</main>
 
-            <p class="care">
-              気持ちの記録は心の整理に役立ちますが、つらさが長く続くときは一人で抱えないでください。身近な人や、
-              <a href="https://www.mhlw.go.jp/mamorouyokokoro/soudan/tel" target="_blank" rel="noopener">厚生労働省「まもろうよ こころ」の電話相談窓口</a>
-              に相談できます。
-            </p>
+          <p class="care">
+            気持ちの記録は心の整理に役立ちますが、つらさが長く続くときは一人で抱えないでください。身近な人や、
+            <a href="https://www.mhlw.go.jp/mamorouyokokoro/soudan/tel" target="_blank" rel="noopener">厚生労働省「まもろうよ こころ」の電話相談窓口</a>
+            に相談できます。
+          </p>
 
-            <Ads ctx={ctx} placement="footer" />
-          </div>
+          <Ads ctx={ctx} placement="footer" />
         </div>
-        <script src="/static/hanken/app.js?v=20261210b"></script>
+
+        <footer class="foot" aria-hidden="true">
+          <span class="eyebrow">Emotional archive</span>
+          <span class="eyebrow">A moment of your life.</span>
+        </footer>
+        <script src="/static/hanken/app.js?v=20261212a"></script>
       </body>
     </html>
   );

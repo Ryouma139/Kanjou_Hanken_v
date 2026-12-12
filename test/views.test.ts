@@ -260,7 +260,7 @@ describe("画面", () => {
     assert.equal(e.workId, book.id);
     const { body } = await client.text("/mine/");
     assert.ok(body.includes('href="https://example.com/book" target="_blank" rel="noopener noreferrer">西の魔女が死んだ'));
-    assert.ok(body.includes(`<span class="stub-cover"><img src="${ext}"`));
+    assert.ok(body.includes(`<div class="frame-photo" style="--c:var(--e-tired)"><img src="${ext}"`));
 
     await client.post("/", { kind: "drama", title: "西の魔女が死んだ", before_emo: "sad", before_mood: 4, share: "public" });
     assert.ok((await t.repo.userEntries(t.a.id)).find((x) => x.kind === "drama")!.workId);

@@ -147,7 +147,7 @@ export function hankenRoutes() {
       <MinePage
         ctx={await pageCtx(c, "mine")}
         count={entries.length}
-        open={entries.filter((e) => !isDone(e)).map(label)}
+        all={entries.map(label)}
         done={done.map(label)}
         stats={analysis.summarize(done)}
         comfort={analysis.comfortWorks(done)}

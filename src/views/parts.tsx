@@ -6,7 +6,7 @@ import { emoChar, emoName, kindName, moodWord, signed, trend } from "../format.t
 import type { FormState } from "../forms.ts";
 import { NOTE_PLACEHOLDER } from "../forms.ts";
 import { coverUrl, delta, isDone, mediaUrl, type Entry } from "../models.ts";
-import { Errs } from "./layout.tsx";
+import { Errs, Sprig } from "./layout.tsx";
 
 const emoVar = (k: string) => `--c:var(--e-${k})`;
 
@@ -178,3 +178,99 @@ export const EmoTag: FC<{ emo: Emotion | "" }> = ({ emo }) => (
   <span class="emo-tag" style={emoVar(emo)}><i></i>{emoName(emo)}</span>
 );
 
+
+const KIND_EN: Record<string, string> = { book: "BOOK", movie: "MOVIE", drama: "DRAMA" };
+
+/** 半券の管理（共有の変更・削除）。額の右上の「⋯」から開く。 */
+const FrameMenu: FC<{ e: Entry; confirm?: string }> = ({ e, confirm }) => {
+  const asking = confirm === String(e.id);
+  return (
+    <details class="frame-menu" open={asking}>
+      <summary aria-label={`『${e.title}』の設定`}>⋯</summary>
+      <div class="frame-pop">
+        <form method="post" action={`/entry/${e.id}/share/`} class="inline">
+          <label class="small muted" for={`sh-${e.id}`}>共有</label>
+          <select name="share" id={`sh-${e.id}`} data-autosubmit>
+            <option value="public" selected={e.share === "public"}>名前つき</option>
+            <option value="anon" selected={e.share === "anon"}>匿名</option>
+            <option value="private" selected={e.share === "private"}>自分だけ</option>
+          </select>
+          <noscript><button class="btn link" type="submit">変更</button></noscript>
+        </form>
+        {asking ? (
+          <form method="post" action={`/entry/${e.id}/delete/`} class="inline">
+            <span class="small">この半券を削除しますか？</span>
+            <button class="btn danger" type="submit">削除する</button>
+            <a class="btn link" href={`/mine/#e${e.id}`}>やめる</a>
+          </form>
+        ) : (
+          <a class="btn link" href={`?confirm=${e.id}#e${e.id}`}>削除</a>
+        )}
+      </div>
+    </details>
+  );
+};
+
+/** 額に入れて壁に飾った半券（わたしの半券の展示室） */
+export const Frame: FC<{ e: Entry; no: number; timeZone: string; confirm?: string }> = ({ e, no, timeZone, confirm }) => {
+  const done = isDone(e);
+  const photo = e.afterPhoto || e.beforePhoto;
+  const img = photo ? mediaUrl(photo) : coverUrl(e.work);
+  const emo = (done ? e.afterEmo : e.beforeEmo) || e.beforeEmo;
+  const link = e.work?.url;
+  return (
+    <article class="frame" id={`e${e.id}`}>
+      <div class="frame-in">
+        <div class="frame-head">
+          <span class="mono">No.{String(no).padStart(4, "0")}</span>
+          <span class="mono">/</span>
+          <span class="mono">{KIND_EN[e.kind] ?? kindName(e.kind)}</span>
+          <span class="frame-rule" aria-hidden="true"></span>
+          <FrameMenu e={e} confirm={confirm} />
+        </div>
+        <div class={`frame-photo${img ? "" : " emo"}`} style={emoVar(emo)}>
+          {img ? <img src={img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <b>{emoChar(emo)}</b>}
+        </div>
+        <h3>
+          {link ? (
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              {e.title}<span class="ext" aria-label="（別のタブで開く）">↗</span>
+            </a>
+          ) : (
+            e.title
+          )}
+        </h3>
+        <p class="frame-shift">
+          <span class="emo-tag" style={emoVar(e.beforeEmo)}><i></i>{emoName(e.beforeEmo)}</span>
+          <span class="arrow" aria-label="から">→</span>
+          {done ? (
+            <span class="emo-tag" style={emoVar(e.afterEmo)}><i></i>{emoName(e.afterEmo)}</span>
+          ) : (
+            <span class="pending">鑑賞中</span>
+          )}
+        </p>
+        <div class="frame-foot">
+          <span class="mono">{dotDate(e.createdAt, timeZone)}</span>
+          {done ? (
+            <a class="frame-act" href={`/entry/${e.id}/reflect/`}>
+              ふり返る<span class={`mono tone-${trend(delta(e))}`}>{signed(delta(e))}</span>
+            </a>
+          ) : (
+            <a class="frame-act" href={`/entry/${e.id}/after/`}>観た後を記録する</a>
+          )}
+        </div>
+        <Sprig class="frame-leaf" />
+      </div>
+    </article>
+  );
+};
+
+/** 「新しく記録する」の額 */
+export const FrameNew: FC = () => (
+  <a class="frame-new" href="/">
+    <span class="plus" aria-hidden="true">＋</span>
+    <span class="lbl">新しく<br />記録する</span>
+    <span class="rule" aria-hidden="true"></span>
+    <Sprig class="frame-new-leaf" />
+  </a>
+);

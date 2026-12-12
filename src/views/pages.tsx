@@ -1,5 +1,5 @@
 /** 各画面。Django版の templates/hanken/*.html に相当。 */
-import type { Child, FC } from "hono/jsx";
+import type { FC } from "hono/jsx";
 import type { CalCell, EmoCount, MonthCalendar, SlopeChart, Summary, WorkRank } from "../analysis.ts";
 import { dotDate, type YMD } from "../dates.ts";
 import { EMOTION_KEYS, KINDS, SHARES, type Emotion, type Kind } from "../emotions.ts";
@@ -7,7 +7,7 @@ import { emoName, kindName, signed, trend } from "../format.ts";
 import type { FormState } from "../forms.ts";
 import { coverUrl, delta, type DoneEntry, type Entry, type Work } from "../models.ts";
 import { Ads, Errs, Layout, type PageCtx } from "./layout.tsx";
-import { EmoTag, Phase, Stub } from "./parts.tsx";
+import { EmoTag, Frame, FrameNew, Phase, Stub } from "./parts.tsx";
 
 /** 半券と、そこに表示する名前 */
 export interface Labeled<E extends Entry = Entry> {
@@ -169,29 +169,11 @@ const Slope: FC<{ chart: SlopeChart }> = ({ chart }) => (
   </svg>
 );
 
-/** 半券を横スクロールで並べる棚。矢印ボタンは app.js があるときだけ出す。 */
-const Rail: FC<{ id: string; title: string; en: string; count: number; children?: Child }> = ({ id, title, en, count, children }) => (
-  <section class="rail-sec" aria-labelledby={`rail-${id}-h`}>
-    <div class="sec-head">
-      <div>
-        <span class="eyebrow">{en}</span>
-        <h2 id={`rail-${id}-h`}>{title}<span class="count">{count}</span></h2>
-      </div>
-      <div class="rail-nav" data-rail-nav={id} hidden>
-        <button type="button" class="rail-btn" data-rail-prev aria-label={`${title}を前へ`}>←</button>
-        <button type="button" class="rail-btn" data-rail-next aria-label={`${title}を次へ`}>→</button>
-      </div>
-    </div>
-    <div class="rail" id={`rail-${id}`} role="region" aria-label={`${title}（横にスクロール）`} tabindex={0}>
-      {children}
-    </div>
-  </section>
-);
-
 export interface MineProps {
   ctx: PageCtx;
   count: number;
-  open: Labeled[];
+  /** すべての半券（新しい順） */
+  all: Labeled[];
   done: Labeled[];
   stats: Summary;
   comfort: DoneEntry[];
@@ -199,63 +181,70 @@ export interface MineProps {
   confirm: string;
 }
 
-export const MinePage: FC<MineProps> = ({ ctx, count, open, done, stats, comfort, chart, confirm }) => (
+/** わたしの半券：壁に額を並べた「記憶の展示室」 */
+export const MinePage: FC<MineProps> = ({ ctx, count, all, done, stats, comfort, chart, confirm }) => (
   <Layout ctx={ctx} title="わたしの半券">
-    {count === 0 ? (
-      <div class="empty-state">
-        <h3>まだ半券がありません</h3>
-        <p>「記録する」で作品名と観る前の気持ちを残すと、ここに半券が並びます。観終わったら、右半分に観た後の気持ちを書き足します。</p>
-        <div><a class="btn" href="/">最初の半券をつくる</a></div>
+    <section class="gallery-hero">
+      <div>
+        <h2 class="gallery-title">記憶の展示室。</h2>
+        <p class="gallery-lead">これまでに触れた物語と、そのときの自分。</p>
       </div>
-    ) : (
-      <>
-        {done.length > 0 && (
-          <>
-            <Stats
-              items={[
-                { v: count, k: "半券の数" },
-                { v: signed(stats.avg, 1), k: "気分の平均変化", tone: trend(stats.avg) },
-                { v: stats.upPct, k: "気分が上がった割合", unit: "%" },
-              ]}
-            />
-            <div class="grid2">
-              <div class="panel">
-                <div class="panel-head"><h3>気分の動き</h3><span class="eyebrow">最近{chart.lines.length}件</span></div>
-                <Slope chart={chart} />
-              </div>
-              <div class="panel">
-                <div class="panel-head"><h3>心のお守り作品</h3><span class="eyebrow">Comfort</span></div>
-                {comfort.length ? (
-                  <div class="rank">
-                    {comfort.map((e, i) => (
-                      <div class="rank-row">
-                        <span class="i mono">{i + 1}</span>
-                        <span class="w">
-                          {e.title} <span class="kind">{kindName(e.kind)}</span><br />
-                          <span class="small muted">{emoName(e.beforeEmo)} → {emoName(e.afterEmo)}</span>
-                        </span>
-                        <span class="d mono">{signed(delta(e))}</span>
-                      </div>
-                    ))}
+      <p class="script" aria-hidden="true">Your Emotions,<br />A Gallery of Memories.</p>
+    </section>
+
+    {count === 0 && (
+      <p class="gallery-empty">
+        まだ半券がありません。「新しく記録する」から作品名と観る前の気持ちを残すと、ここに額が飾られます。
+      </p>
+    )}
+
+    <section class="gallery" aria-label={`わたしの半券（${count}枚）`}>
+      {all.map(({ e }, i) => <Frame e={e} no={count - i} timeZone={ctx.timeZone} confirm={confirm} />)}
+      <FrameNew />
+    </section>
+    <div class="bench" aria-hidden="true"><span></span></div>
+
+    {done.length > 0 && (
+      <section class="review" aria-labelledby="review-h">
+        <div class="sec-head">
+          <div>
+            <span class="eyebrow">Notes from the gallery</span>
+            <h2 id="review-h">ふり返りの記録</h2>
+          </div>
+        </div>
+        <Stats
+          items={[
+            { v: count, k: "半券の数" },
+            { v: signed(stats.avg, 1), k: "気分の平均変化", tone: trend(stats.avg) },
+            { v: stats.upPct, k: "気分が上がった割合", unit: "%" },
+          ]}
+        />
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-head"><h3>気分の動き</h3><span class="eyebrow">最近{chart.lines.length}件</span></div>
+            <Slope chart={chart} />
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>心のお守り作品</h3><span class="eyebrow">Comfort</span></div>
+            {comfort.length ? (
+              <div class="rank">
+                {comfort.map((e, i) => (
+                  <div class="rank-row">
+                    <span class="i mono">{i + 1}</span>
+                    <span class="w">
+                      {e.title} <span class="kind">{kindName(e.kind)}</span><br />
+                      <span class="small muted">{emoName(e.beforeEmo)} → {emoName(e.afterEmo)}</span>
+                    </span>
+                    <span class="d mono">{signed(delta(e))}</span>
                   </div>
-                ) : (
-                  <p class="small muted">気分が上がった作品がここに並びます。落ち込んだ日に見返してみてください。</p>
-                )}
+                ))}
               </div>
-            </div>
-          </>
-        )}
-        {open.length > 0 && (
-          <Rail id="open" title="鑑賞中" en="Now watching" count={open.length}>
-            {open.map(({ e, author }) => <Stub e={e} author={author} own manage confirm={confirm} timeZone={ctx.timeZone} />)}
-          </Rail>
-        )}
-        {done.length > 0 && (
-          <Rail id="done" title="見終わった半券" en="Collection" count={done.length}>
-            {done.map(({ e, author }) => <Stub e={e} author={author} own manage confirm={confirm} timeZone={ctx.timeZone} />)}
-          </Rail>
-        )}
-      </>
+            ) : (
+              <p class="small muted">気分が上がった作品がここに並びます。落ち込んだ日に見返してみてください。</p>
+            )}
+          </div>
+        </div>
+      </section>
     )}
   </Layout>
 );
