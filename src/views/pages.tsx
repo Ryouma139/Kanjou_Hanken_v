@@ -482,6 +482,7 @@ const WorkCard: FC<{ w: Work; i: number; s: RecentSection; timeZone: string }> =
       <div class={`cover kind-${s.kind}`}>
         {cover ? <img src={cover} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <b>{s.name}</b>}
         <span class="no mono">{i + 1}</span>
+        {w.url && <span class="pr">PR</span>}
       </div>
       <span class="work-title">
         {w.title}
@@ -492,7 +493,7 @@ const WorkCard: FC<{ w: Work; i: number; s: RecentSection; timeZone: string }> =
     </>
   );
   return (
-    <li class="work">
+    <li class="work" id={`w${w.id}`}>
       {w.url ? (
         <a class="work-in" href={w.url} target="_blank" rel="noopener noreferrer">{body}</a>
       ) : (
@@ -513,7 +514,7 @@ export const RecentPage: FC<{ ctx: PageCtx; sections: RecentSection[] }> = ({ ct
     </div>
 
     {sections.map((s) => (
-      <section class="panel">
+      <section class="panel" id={`k-${s.kind}`}>
         <div class="panel-head"><h3>{s.name}</h3><span class="eyebrow">{s.kind}</span></div>
         {s.works.length ? (
           <ol class="works">{s.works.map((w, i) => <WorkCard w={w} i={i} s={s} timeZone={ctx.timeZone} />)}</ol>

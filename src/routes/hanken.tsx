@@ -164,6 +164,13 @@ export function hankenRoutes() {
     const sections = await Promise.all(
       RECENT_KINDS.map(async (k) => ({ kind: k, name: KIND_NAME[k], works: await repo.recentWorks(k, RECENT_LIMIT) })),
     );
+    // 半券の作品名から飛んできたとき：その作品が新しい10件に入っていなければ、その種類の末尾に足す
+    const id = Number(c.req.query("work"));
+    if (Number.isInteger(id) && id > 0) {
+      const w = await repo.work(id);
+      const sec = w && sections.find((s) => s.kind === w.kind);
+      if (w && sec && !sec.works.some((x) => x.id === w.id)) sec.works.push(w);
+    }
     return render(c, <RecentPage ctx={await pageCtx(c, "recent")} sections={sections} />);
   });
 

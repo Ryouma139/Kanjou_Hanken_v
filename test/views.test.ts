@@ -198,6 +198,8 @@ describe("画面", () => {
     assert.ok(body.includes('<a class="work-in" href="https://example.com/movie" target="_blank" rel="noopener noreferrer">'));
     assert.ok(body.includes('リンクあり<span class="ext"'));
     assert.ok(body.includes('<span class="work-title">リンクなし</span>'));
+    // 外部リンクのある作品にだけ「PR」
+    assert.equal((body.match(/<span class="pr">PR<\/span>/g) ?? []).length, 1);
   });
 
   it("管理画面：作品の画像を保存し、差し替え・削除で古いファイルを消す", async () => {
@@ -259,7 +261,9 @@ describe("画面", () => {
     const e = (await t.repo.userEntries(t.a.id))[0]!;
     assert.equal(e.workId, book.id);
     const { body } = await client.text("/mine/");
-    assert.ok(body.includes('href="https://example.com/book" target="_blank" rel="noopener noreferrer">西の魔女が死んだ'));
+    assert.ok(body.includes(`<a href="/recent/?work=${book.id}#w${book.id}" title="最近の作品で見る">西の魔女が死んだ`));
+    const recent = (await client.text(`/recent/?work=${book.id}`)).body;
+    assert.ok(recent.includes(`<li class="work" id="w${book.id}">`));
     assert.ok(body.includes(`<div class="frame-photo" style="--c:var(--e-tired)"><img src="${ext}"`));
 
     await client.post("/", { kind: "drama", title: "西の魔女が死んだ", before_emo: "sad", before_mood: 4, share: "public" });

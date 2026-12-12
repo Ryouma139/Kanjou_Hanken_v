@@ -217,7 +217,7 @@ export const Frame: FC<{ e: Entry; no: number; timeZone: string; confirm?: strin
   const photo = e.afterPhoto || e.beforePhoto;
   const img = photo ? mediaUrl(photo) : coverUrl(e.work);
   const emo = (done ? e.afterEmo : e.beforeEmo) || e.beforeEmo;
-  const link = e.work?.url;
+  const work = e.work;
   return (
     <article class="frame" id={`e${e.id}`}>
       <div class="frame-in">
@@ -232,9 +232,9 @@ export const Frame: FC<{ e: Entry; no: number; timeZone: string; confirm?: strin
           {img ? <img src={img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <b>{emoChar(emo)}</b>}
         </div>
         <h3>
-          {link ? (
-            <a href={link} target="_blank" rel="noopener noreferrer">
-              {e.title}<span class="ext" aria-label="（別のタブで開く）">↗</span>
+          {work ? (
+            <a href={`/recent/?work=${work.id}#w${work.id}`} title="最近の作品で見る">
+              {e.title}<span class="ext" aria-hidden="true">→</span>
             </a>
           ) : (
             e.title
