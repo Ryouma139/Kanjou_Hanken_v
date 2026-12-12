@@ -376,8 +376,16 @@ label.seg input:checked+span{background:var(--ink);color:var(--card);border-colo
 .cover .no{position:absolute;left:6px;top:6px;min-width:22px;text-align:center;font-size:12px;background:var(--card);color:var(--ink);border-radius:999px;padding:0 6px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 a.work-in:hover .cover{transform:translateY(-3px);box-shadow:var(--shadow-lift)}
 .work{scroll-margin:24px}
-.work:target .cover{outline:3px solid var(--accent);outline-offset:-3px}
-.work:target .work-title{color:var(--accent)}
+/* 半券の作品名から飛んできた作品：20秒ほど強調して、ゆっくり戻す */
+.work:target .cover{outline:3px solid transparent;outline-offset:-3px;animation:work-hl 20s ease forwards}
+.work:target .work-title{animation:work-hl-t 20s ease forwards}
+@keyframes work-hl{
+  0%{outline-color:var(--accent);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}
+  4%{outline-color:var(--accent);box-shadow:0 0 0 12px transparent}
+  94%{outline-color:var(--accent);box-shadow:none}
+  100%{outline-color:transparent;box-shadow:none}
+}
+@keyframes work-hl-t{0%,94%{color:var(--accent)}100%{color:var(--ink)}}
 a.work-in:hover .work-title{color:var(--accent)}
 .work-title{font-weight:700;font-size:14px;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .work-title .ext{font-size:12px;margin-left:3px;color:var(--accent)}
