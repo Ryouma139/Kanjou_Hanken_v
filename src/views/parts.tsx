@@ -62,6 +62,16 @@ export const Phase: FC<{ prefix: "before" | "after"; title: string; eyebrow: str
   );
 };
 
+/** 半券の作品名。作品に結びついていれば「最近の作品」のその作品へ飛ぶ（着いた先で強調される）。 */
+const WorkTitle: FC<{ e: Entry }> = ({ e }) =>
+  e.work ? (
+    <a href={`/recent/?work=${e.work.id}#w${e.work.id}`} title="最近の作品で見る">
+      {e.title}<span class="ext" aria-hidden="true">→</span>
+    </a>
+  ) : (
+    <>{e.title}</>
+  );
+
 /** 半券の片側 */
 const Half: FC<{ lbl: string; emo: Emotion | ""; mood: number | null; note: string; photo: string }> = ({
   lbl, emo, mood, note, photo,
@@ -107,7 +117,6 @@ export const Stub: FC<StubProps> = ({ e, timeZone, author, own, manage, confirm 
   const done = isDone(e);
   const d = delta(e);
   const cover = coverUrl(e.work);
-  const link = e.work?.url;
   return (
     <article
       class={`stub${done ? "" : " open"}`}
@@ -120,15 +129,7 @@ export const Stub: FC<StubProps> = ({ e, timeZone, author, own, manage, confirm 
             <span class="stub-cover"><img src={cover} alt="" loading="lazy" referrerpolicy="no-referrer" /></span>
           )}
           <span class="kind">{kindName(e.kind)}</span>
-          <h3>
-            {link ? (
-              <a href={link} target="_blank" rel="noopener noreferrer">
-                {e.title}<span class="ext" aria-label="（別のタブで開く）">↗</span>
-              </a>
-            ) : (
-              e.title
-            )}
-          </h3>
+          <h3><WorkTitle e={e} /></h3>
         </div>
         <span class="small muted mono">{dotDate(e.createdAt, timeZone)}</span>
       </div>
@@ -217,7 +218,6 @@ export const Frame: FC<{ e: Entry; no: number; timeZone: string; confirm?: strin
   const photo = e.afterPhoto || e.beforePhoto;
   const img = photo ? mediaUrl(photo) : coverUrl(e.work);
   const emo = (done ? e.afterEmo : e.beforeEmo) || e.beforeEmo;
-  const work = e.work;
   return (
     <article class="frame" id={`e${e.id}`}>
       <div class="frame-in">
@@ -231,15 +231,7 @@ export const Frame: FC<{ e: Entry; no: number; timeZone: string; confirm?: strin
         <div class={`frame-photo${img ? "" : " emo"}`} style={emoVar(emo)}>
           {img ? <img src={img} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <b>{emoChar(emo)}</b>}
         </div>
-        <h3>
-          {work ? (
-            <a href={`/recent/?work=${work.id}#w${work.id}`} title="最近の作品で見る">
-              {e.title}<span class="ext" aria-hidden="true">→</span>
-            </a>
-          ) : (
-            e.title
-          )}
-        </h3>
+        <h3><WorkTitle e={e} /></h3>
         <p class="frame-shift">
           <span class="emo-tag" style={emoVar(e.beforeEmo)}><i></i>{emoName(e.beforeEmo)}</span>
           <span class="arrow" aria-label="から">→</span>

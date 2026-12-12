@@ -110,6 +110,14 @@ describe("画面", () => {
     assert.match(body, /<dt>Tickets<span>展示中の半券<\/span><\/dt><dd>2<small>枚<\/small><\/dd>/);
   });
 
+  it("みんなの変化：作品に結びついた作品名は、最近の作品のその作品へ飛ぶ", async () => {
+    const w = await t.repo.saveWork({ kind: "movie", title: "結びつく作品", ...workInput, url: "https://example.com/m" });
+    await client.post("/", { kind: "movie", title: "結びつく作品", before_emo: "sad", before_mood: 3, both: "on", after_emo: "calm", after_mood: 6, share: "public" });
+    const { body } = await client.text("/share/?emo=sad");
+    assert.ok(body.includes(`<a href="/recent/?work=${w.id}#w${w.id}" title="最近の作品で見る">結びつく作品`));
+    assert.ok(!body.includes('href="https://example.com/m"'));
+  });
+
   it("みんなの変化：気持ちの指定がなければ、自分が最近記録した気持ち", async () => {
     await make(t.repo, t.b, "P", "anxious", 3, "calm", 7);
     await make(t.repo, t.b, "Q", "sad", 3, "calm", 7);

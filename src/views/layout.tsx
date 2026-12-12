@@ -72,7 +72,7 @@ export const Layout: FC<{ ctx: PageCtx; title?: string; children?: Child }> = ({
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Mono:wght@500;600&family=Allura&display=swap"
         />
-        <link rel="stylesheet" href="/static/hanken/style.css?v=20261212b" />
+        <link rel="stylesheet" href="/static/hanken/style.css?v=20261212c" />
       </head>
       <body>
         <div class="room-light" aria-hidden="true"></div>
